@@ -23,6 +23,8 @@ variable "db_name" {
   type = string
 }
 
-variable "instance_id" {
-  type = string
+variable "alert_email" {
+  description = "Mail-Adresse, an die SNS die CloudWatch-Alarme schickt"
+  type        = string
+  sensitive   = true
 }

@@ -1,0 +1,9 @@
+# Vorlage: nach terraform.tfvars kopieren und echte Werte eintragen.
+# terraform.tfvars steht in .gitignore und kommt nicht ins Repo.
+
+db_username    = "<db-benutzer>"
+db_password    = "<db-passwort>"
+db_host        = "<rds-endpunkt>"
+db_name        = "<db-name>"
+jwt_secret_key = "<zufaelliger-geheimer-schluessel>"
+alert_email    = "<deine-mail@example.com>"

@@ -27,103 +27,166 @@ resource "aws_iam_role_policy" "cloudwatch_logs" {
 
 # --- Bestehende Ressourcen nachschlagen (legt nichts an) ---
 
-data "aws_lb" "alb" {
-  name = "grocerymate-alb"
-}
-
 data "aws_db_instance" "db" {
   db_instance_identifier = "postgresql-grocerymate"   # <-- Name aus RDS -> Datenbanken
 }
 
 # --- Dashboard ---
 
+# Bestehenden Load Balancer nachschlagen (legt nichts an)
+data "aws_lb" "alb" {
+  name = "grocerymate-ALB"
+}
+
+
+
 resource "aws_cloudwatch_dashboard" "app" {
   dashboard_name = "grocerymate-prod"
 
-  # Ein Dashboard ist im Kern ein JSON-Dokument aus Widgets.
-  # x/y/width/height sind Rasterfelder, die Breite geht von 0 bis 24.
   dashboard_body = jsonencode({
     widgets = [
 
-      # Reihe 1 links: Last auf der Instanz
+      # ---------- Reihe 1: Zahlen auf einen Blick ----------
       {
-        type   = "metric"
-        x      = 0
-        y      = 0
-        width  = 12
-        height = 6
+        type = "metric", x = 0, y = 0, width = 24, height = 3
         properties = {
-          title  = "EC2 CPU"
-          region = "eu-central-1"
-          view   = "timeSeries"
-          period = 300                    # Punkt alle 5 Minuten
+          title     = "Überblick"
+          region    = "eu-central-1"
+          view      = "singleValue"
+          sparkline = true
+          period    = 300
           metrics = [
-            # Format: [ Namespace, MetrikName, DimensionName, DimensionWert ]
-            ["AWS/EC2", "CPUUtilization", "InstanceId", "i-0bfbcb32b44ba85aa"],
-            ["CWAgent", "mem_used_percent", "InstanceId", "i-0bfbcb32b44ba85aa"]
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix,
+              { stat = "Sum", label = "Requests" }],
+            [".", "HTTPCode_Target_5XX_Count", ".", ".",
+              { stat = "Sum", label = "5XX-Fehler" }],
+            ["AWS/ApplicationELB", "HealthyHostCount",
+              "TargetGroup", data.aws_lb_target_group.app.arn_suffix,
+              "LoadBalancer", data.aws_lb.alb.arn_suffix,
+              { stat = "Minimum", label = "Gesunde Ziele" }],
+            ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName",
+              aws_autoscaling_group.app.name,
+              { stat = "Average", label = "CPU Ø %" }],
+            ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier",
+              data.aws_db_instance.db.db_instance_identifier,
+              { stat = "Maximum", label = "DB-Verbindungen" }],
           ]
         }
       },
 
-      # Reihe 1 rechts: kommt die App beim Nutzer an?
+      # ---------- Reihe 2 ----------
       {
-        type   = "metric"
-        x      = 12                       # direkt neben Widget 1
-        y      = 0
-        width  = 12
-        height = 6
+        type = "metric", x = 0, y = 3, width = 12, height = 6
         properties = {
-          title  = "ALB Requests und Fehler"
+          title  = "Last und Fehler"
           region = "eu-central-1"
           view   = "timeSeries"
-          period = 300
-          stat   = "Sum"                  # Fehler zaehlt man, man mittelt sie nicht
+          period = 60
+          yAxis = {
+            left  = { label = "Requests", showUnits = false, min = 0 }
+            right = { label = "Fehler", showUnits = false, min = 0 }
+          }
           metrics = [
-            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix],
-            # 5XX = Fehler der Anwendung selbst, 4XX waere Nutzerfehler
-            [".", "HTTPCode_Target_5XX_Count", ".", "."],
-            # Ziel nicht erreichbar -> Container tot oder Health Check rot
-            [".", "UnHealthyHostCount", ".", "."]
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix,
+              { stat = "Sum", label = "Requests", color = "#1f77b4" }],
+            [".", "HTTPCode_Target_5XX_Count", ".", ".",
+              { stat = "Sum", label = "5XX-Fehler", color = "#d62728", yAxis = "right" }],
+            [".", "HTTPCode_Target_4XX_Count", ".", ".",
+              { stat = "Sum", label = "4XX-Fehler", color = "#ff9900", yAxis = "right" }],
+          ]
+        }
+      },
+      {
+        type = "metric", x = 12, y = 3, width = 12, height = 6
+        properties = {
+          title  = "Antwortzeit"
+          region = "eu-central-1"
+          view   = "timeSeries"
+          period = 60
+          yAxis  = { left = { label = "Sekunden", showUnits = false, min = 0 } }
+          metrics = [
+            ["AWS/ApplicationELB", "TargetResponseTime",
+              "TargetGroup", data.aws_lb_target_group.app.arn_suffix,
+              "LoadBalancer", data.aws_lb.alb.arn_suffix,
+              { stat = "Average", label = "Durchschnitt" }],
+            ["...", { stat = "p95", label = "95 % schneller als" }],
           ]
         }
       },
 
-      # Reihe 2: Datenbank
+      # ---------- Reihe 3 ----------
       {
-        type   = "metric"
-        x      = 0
-        y      = 6                        # 6 = Hoehe der ersten Reihe, also darunter
-        width  = 12
-        height = 6
+        type = "metric", x = 0, y = 9, width = 8, height = 6
         properties = {
-          title  = "RDS"
+          title  = "EC2 Auslastung"
           region = "eu-central-1"
           view   = "timeSeries"
-          period = 300
+          period = 60
+          yAxis  = { left = { label = "Prozent", showUnits = false, min = 0, max = 100 } }
           metrics = [
-            ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", data.aws_db_instance.db.db_instance_identifier],
-            [".", "CPUUtilization", ".", "."],
-            # Freier Arbeitsspeicher: faellt er stetig, hast du ein Leck
-            [".", "FreeableMemory", ".", "."]
+            ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName",
+              aws_autoscaling_group.app.name,
+              { stat = "Average", label = "CPU" }],
+            ["CWAgent", "mem_used_percent", "AutoScalingGroupName",
+              aws_autoscaling_group.app.name,
+              { stat = "Average", label = "Arbeitsspeicher" }],
+          ]
+        }
+      },
+      {
+        type = "metric", x = 8, y = 9, width = 8, height = 6
+        properties = {
+          title  = "Datenbank"
+          region = "eu-central-1"
+          view   = "timeSeries"
+          period = 60
+          yAxis = {
+            left  = { label = "Verbindungen", showUnits = false, min = 0 }
+            right = { label = "CPU %", showUnits = false, min = 0, max = 100 }
+          }
+          metrics = [
+            ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier",
+              data.aws_db_instance.db.db_instance_identifier,
+              { stat = "Maximum", label = "Verbindungen" }],
+            [".", "CPUUtilization", ".", ".",
+              { stat = "Average", label = "CPU", yAxis = "right" }],
+          ]
+        }
+      },
+      {
+        type = "metric", x = 16, y = 9, width = 8, height = 6
+        properties = {
+          title  = "Freier Speicher der Datenbank"
+          region = "eu-central-1"
+          view   = "timeSeries"
+          period = 60
+          metrics = [
+            ["AWS/RDS", "FreeableMemory", "DBInstanceIdentifier",
+              data.aws_db_instance.db.db_instance_identifier,
+              { stat = "Average", label = "Frei" }],
           ]
         }
       },
 
-      # Reihe 2 rechts: die Logs aus Schritt 1 direkt im Dashboard
+      # ---------- Reihe 4: Logs ----------
       {
-        type   = "log"
-        x      = 12
-        y      = 6
-        width  = 12
-        height = 6
+        type = "log", x = 0, y = 15, width = 12, height = 6
         properties = {
-          title  = "Letzte Log-Zeilen"
+          title  = "Fehler in den Logs"
           region = "eu-central-1"
-          # Logs Insights-Abfrage - die Sprache brauchst du gleich in Schritt 3 wieder
-          query  = "SOURCE '/grocerymate/app' | fields @timestamp, @message | sort @timestamp desc | limit 50"
           view   = "table"
+          query  = "SOURCE '/grocerymate/app' | fields @timestamp, @message | filter @message like /ERROR|Exception|Traceback/ | sort @timestamp desc | limit 20"
         }
-      }
+      },
+      {
+        type = "log", x = 12, y = 15, width = 12, height = 6
+        properties = {
+          title  = "Letzte Zugriffe"
+          region = "eu-central-1"
+          view   = "table"
+          query  = "SOURCE '/grocerymate/app' | fields @timestamp, @message | sort @timestamp desc | limit 20"
+        }
+      },
 
     ]
   })
@@ -174,7 +237,7 @@ resource "aws_sns_topic" "alerts" {
 resource "aws_sns_topic_subscription" "mail" {
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "email"
-  endpoint  = "soerenneumann85@gmx.de"   # <-- deine Mail-Adresse
+  endpoint  = var.alert_email   # Wert steht in terraform.tfvars (nicht im Repo)
 }
 # WICHTIG: Nach dem apply kommt eine Bestaetigungsmail von AWS.
 # Erst nach Klick auf "Confirm subscription" bekommst du Alarme.
@@ -201,7 +264,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
   alarm_description   = "Server-Fehler am Load Balancer"
   namespace           = "AWS/ApplicationELB"
   metric_name         = "HTTPCode_Target_5XX_Count"
-  dimensions          = { LoadBalancer = data.aws_lb.alb.arn_suffix }
+  dimensions          = { LoadBalancer = aws_lb.app.arn_suffix }
   statistic           = "Sum"
   period              = 300
   evaluation_periods  = 1
@@ -218,7 +281,7 @@ resource "aws_cloudwatch_metric_alarm" "ec2_memory" {
   alarm_description   = "Arbeitsspeicher der Instanz laeuft voll"
   namespace           = "CWAgent"
   metric_name         = "mem_used_percent"
-  dimensions          = { InstanceId = "i-0bfbcb32b44ba85aa" }
+  dimensions          = { AutoScalingGroupName = aws_autoscaling_group.app.name }
   statistic           = "Average"                 # Auslastung mittelt man
   period              = 300
   evaluation_periods  = 2                         # zweimal hintereinander, gegen Ausreisser
@@ -289,7 +352,7 @@ resource "aws_cloudwatch_metric_alarm" "ec2_cpu" {
   alarm_description   = "CPU der Instanz dauerhaft hoch"
   namespace           = "AWS/EC2"
   metric_name         = "CPUUtilization"
-  dimensions          = { InstanceId = "i-0bfbcb32b44ba85aa" }
+  dimensions          = { AutoScalingGroupName = aws_autoscaling_group.app.name }
   statistic           = "Average"
   period              = 300
   evaluation_periods  = 2            # zweimal hintereinander, Lastspitzen sind normal
@@ -308,7 +371,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy" {
   metric_name         = "UnHealthyHostCount"
   # Diese Metrik braucht ZWEI Dimensionen: Load Balancer UND Zielgruppe
   dimensions = {
-    LoadBalancer = data.aws_lb.alb.arn_suffix
+    LoadBalancer = aws_lb.app.arn_suffix
     TargetGroup  = data.aws_lb_target_group.app.arn_suffix
   }
   statistic           = "Maximum"    # ein einziges krankes Ziel reicht

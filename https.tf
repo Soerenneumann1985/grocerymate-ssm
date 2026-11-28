@@ -1,18 +1,16 @@
 # ---------------------------------------------
 # 1. Bestehende Infrastruktur einlesen
 # ---------------------------------------------
-data "aws_instance" "app" {
-  instance_id = var.instance_id
-}
-
-data "aws_subnet" "app" {
-  id = data.aws_instance.app.subnet_id
+# Die ID der Default-VPC kommt aus data.aws_vpcs.default (ha.tf).
+# Sie haengt an keiner einzelnen Instanz und uebersteht jeden Austausch.
+locals {
+  vpc_id = one(data.aws_vpcs.default.ids)
 }
 
 data "aws_subnets" "public" {
   filter {
     name   = "vpc-id"
-    values = [data.aws_subnet.app.vpc_id]
+    values = [local.vpc_id]
   }
 }
 
@@ -28,7 +26,7 @@ data "aws_ec2_managed_prefix_list" "cloudfront" {
 resource "aws_security_group" "alb" {
   name        = "grocerymate-alb-sg"
   description = "ALB: HTTP nur von CloudFront"
-  vpc_id      = data.aws_subnet.app.vpc_id
+  vpc_id      = local.vpc_id
 
   ingress {
     from_port       = 80
@@ -49,7 +47,7 @@ resource "aws_security_group" "alb" {
 # 3. Application Load Balancer
 # ---------------------------------------------
 resource "aws_lb" "app" {
-  name               = "grocerymate-alb"
+  name               = "grocerymate-ALB" # Gross-/Kleinschreibung genau wie in AWS
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
   subnets            = data.aws_subnets.public.ids
@@ -60,7 +58,7 @@ resource "aws_lb_target_group" "app" {
   name     = "grocerymate-tg"
   port     = 5000
   protocol = "HTTP"
-  vpc_id   = data.aws_subnet.app.vpc_id
+  vpc_id   = local.vpc_id
 
   health_check {
     path = "/"
@@ -68,12 +66,6 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
-# Deine EC2-Instanz in die Zielgruppe haengen
-resource "aws_lb_target_group_attachment" "app" {
-  target_group_arn = aws_lb_target_group.app.arn
-  target_id        = data.aws_instance.app.id
-  port             = 5000
-}
 
 # HTTP-Listener auf Port 80
 resource "aws_lb_listener" "http" {
@@ -89,7 +81,7 @@ resource "aws_lb_listener" "http" {
 
 # EC2 erlaubt Port 5000 nur vom Load Balancer
 resource "aws_vpc_security_group_ingress_rule" "ec2_from_alb" {
-  security_group_id            = tolist(data.aws_instance.app.vpc_security_group_ids)[0]
+  security_group_id            = one(aws_launch_template.app.vpc_security_group_ids) # SG der ASG-Instanzen
   from_port                    = 5000
   to_port                      = 5000
   ip_protocol                  = "tcp"
