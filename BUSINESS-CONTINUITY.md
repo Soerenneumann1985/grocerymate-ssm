@@ -57,20 +57,43 @@ Beide Wege erzeugen eine neue DB-Instanz mit neuem Endpunkt.
 
 ## RTO
 
-Gemessen: **rund 15 Minuten, nur für die Datenbank**, bis die wiederhergestellte
-Instanz verfügbar war. Die Umstellung der Anwendung auf den neuen Endpunkt
-(Host im Secret `grocerymate/prod/db-credentials` ändern, Container neu
-starten) ist **nicht getestet**. Ein RTO für die Gesamtanwendung lässt sich
-daraus nicht ableiten; die 15 Minuten sind keine Garantie.
+**Ziel für die gesamte Anwendung: 60 Minuten** nach einem Datenbankverlust.
+Das Ziel ist eine Planungsgröße, keine Garantie; nur der erste Schritt ist gemessen.
+
+| Schritt | Dauer | Grundlage |
+|---|---|---|
+| Datenbank aus Snapshot wiederherstellen | ca. 15 min | **gemessen** am 26.11.2026 |
+| Anwendung auf neuen Endpunkt umstellen (Host im Secret `grocerymate/prod/db-credentials` ändern) | ca. 15 min | **geschätzt, nicht getestet** |
+| Instanzen austauschen, damit sie das geänderte Secret beim Start lesen (Anlaufzeit laut `ha.tf` bis 600 s) | ca. 15 min | **geschätzt, nicht getestet** |
+| Puffer für Prüfung und Unvorhergesehenes | ca. 15 min | Annahme |
+
+Bei einem Ausfall einzelner App-Instanzen ist keine Wiederherstellung nötig:
+Die ASG ersetzt sie selbst (siehe Ausfalltest 25.11.2026); die Dauer dieses
+Austauschs wurde nicht gemessen.
+
+## Zielkonfiguration Multi-AZ (dokumentiert, derzeit nicht aktiv)
+
+Für eine produktive Umgebung ist folgende Konfiguration vorgesehen:
+
+- Dieselbe Instanz `postgresql-grocerymate` (db.t3.micro, PostgreSQL 18.3,
+  20 GB gp2, eu-central-1) mit `multi_az = true`.
+- AWS betreibt dann eine synchron replizierte Standby-Instanz in einer zweiten
+  Availability Zone. Fällt die primäre Instanz oder ihre AZ aus, schaltet RDS
+  automatisch um – typischerweise in ein bis zwei Minuten und ohne Datenverlust,
+  da die Replikation synchron ist.
+- Nötige Änderung: eine Zeile in `rds.tf` (`multi_az = false` → `true`).
+- Mehrkosten laut AWS Pricing Calculator: 14,60 USD → 29,20 USD pro Monat für
+  die Instanz, zusätzlich doppelter Speicher.
 
 ## Annahmen, Lücken und Kostengrenzen
 
 - **Kein Multi-AZ bei RDS:** Fällt eu-central-1b aus, ist die Datenbank bis
-  zum Restore nicht erreichbar. Preisrechner db.t3.micro, eu-central-1,
-  730 Stunden: Single-AZ 14,60 USD, Multi-AZ 29,20 USD pro Monat – das
-  Doppelte, zusätzlich doppelter Speicher.
+  zum Restore nicht erreichbar. Zielkonfiguration und Kosten: siehe oben.
 - **Keine zweite Region:** Backups und Snapshots liegen nur in eu-central-1.
-- **Begrenztes Trainingsbudget:** ASG (min/desired 0) und RDS werden außerhalb
-  der Tests angehalten. Solange die Datenbank angehalten ist, schlagen die
-  AWS-Backup-Läufe fehl.
+- **Begrenztes Trainingsbudget:** Außerhalb der Lernzeiten wird die Umgebung
+  angehalten – RDS gestoppt, ASG über `terraform.tfvars` auf 0 Instanzen
+  (im Code ist 2 der Standard, `asg_capacity` in `variables.tf`). Geplante
+  AWS-Backup-Läufe fallen in dieser Zeit aus. Das ist eine bewusste
+  Kostenentscheidung, kein Fehler; in einer echten Produktion liefe die
+  Datenbank durchgehend und jeder Backup-Lauf würde überwacht.
 - **Ungetestete Anwendungsumstellung:** siehe RTO.

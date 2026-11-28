@@ -23,6 +23,12 @@ variable "db_name" {
   type = string
 }
 
+variable "asg_capacity" {
+  description = "min_size und desired_capacity der ASG. 2 = HA-Betrieb ueber zwei AZs, 0 = Umgebung zum Sparen heruntergefahren"
+  type        = number
+  default     = 2
+}
+
 variable "alert_email" {
   description = "Mail-Adresse, an die SNS die CloudWatch-Alarme schickt"
   type        = string

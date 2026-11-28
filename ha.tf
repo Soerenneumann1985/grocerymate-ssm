@@ -70,10 +70,10 @@ resource "aws_launch_template" "app" {
   instance_type = "t2.micro"      # welcher Typ laeuft bisher?
 
   iam_instance_profile {
-    name = "grocery-ec2-role"             # das Instanzprofil zur Rolle grocery-ec2-role
+    name = aws_iam_instance_profile.ec2.name # Instanzprofil zur Rolle grocery-ec2-role (iam_sg.tf)
   }
 
-  vpc_security_group_ids = ["sg-027dc954495ee88f1"]   # die SG deiner bisherigen EC2
+  vpc_security_group_ids = [aws_security_group.ec2.id] # SG der App-Instanzen (iam_sg.tf)
 
   user_data = base64encode(local.user_data)
 }
@@ -98,9 +98,11 @@ resource "aws_autoscaling_group" "app" {
   name                = "grocerymate-asg"
   vpc_zone_identifier = data.aws_subnets.default.ids   # mehrere AZs = Multi-AZ
 
-  min_size         = 0  # wie viele Instanzen immer mindestens?
-  max_size         = 4    # wie viele hoechstens?
-  desired_capacity = 0    # wie viele im Normalbetrieb?
+  # HA-Betrieb: 2 Instanzen (Default der Variable). Zum Sparen in
+  # terraform.tfvars auf 0 setzen, ohne den Code zu aendern.
+  min_size         = var.asg_capacity
+  max_size         = 4
+  desired_capacity = var.asg_capacity
 
   # Die ASG haengt neue Instanzen automatisch in die Zielgruppe ein
   target_group_arns = [data.aws_lb_target_group.app.arn]

@@ -61,6 +61,6 @@ resource "aws_db_instance" "app" {
   tags_all                              = {}
   upgrade_storage_config                = null
   username                              = "postgres"
-  vpc_security_group_ids                = ["sg-01a37b7001d736c5a"]
+  vpc_security_group_ids                = [aws_security_group.rds.id] # iam_sg.tf
   warning_event_categories              = null
 }

@@ -7,3 +7,6 @@ db_host        = "<rds-endpunkt>"
 db_name        = "<db-name>"
 jwt_secret_key = "<zufaelliger-geheimer-schluessel>"
 alert_email    = "<deine-mail@example.com>"
+
+# 2 = HA-Betrieb ueber zwei AZs, 0 = heruntergefahren (spart Kosten)
+asg_capacity = 2
