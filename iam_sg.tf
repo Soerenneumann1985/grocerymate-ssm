@@ -61,20 +61,10 @@ resource "aws_security_group" "ec2" {
   vpc_id      = local.vpc_id
 }
 
-import {
-  to = aws_vpc_security_group_ingress_rule.ec2_ssh
-  id = "sgr-0f14f6551f4e34a6b"
-}
-
-# Achtung: SSH aus dem ganzen Internet. Uebernommen wie vorgefunden,
-# Zugriff laeuft eigentlich ueber SSM - Kandidat zum Entfernen.
-resource "aws_vpc_security_group_ingress_rule" "ec2_ssh" {
-  security_group_id = aws_security_group.ec2.id
-  from_port         = 22
-  to_port           = 22
-  ip_protocol       = "tcp"
-  cidr_ipv4         = "0.0.0.0/0"
-}
+# Kein SSH-Zugang (Port 22 von 0.0.0.0/0 am 28.11.2026 entfernt).
+# Zugriff auf die Instanzen nur ueber Session Manager: Der SSM-Agent baut
+# die Verbindung von innen nach aussen auf (Port 443, Regel ec2_all),
+# dafuer braucht es keine eingehende Regel.
 
 import {
   to = aws_vpc_security_group_egress_rule.ec2_all
