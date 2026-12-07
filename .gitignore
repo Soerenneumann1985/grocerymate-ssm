@@ -5,3 +5,8 @@
 *.tfstate.*
 
 terraform.tfvars
+
+.idea/
+*.tfvars
+
+.env
