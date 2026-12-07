@@ -23,7 +23,7 @@ Stand: 28.11.2026 · Region eu-central-1 · Trainingsprojekt
 | Mechanismus | Zeitplan (UTC) | Aufbewahrung |
 |---|---|---|
 | Automatische RDS-Backups inkl. Transaktionslogs | Backup-Fenster 02:00–03:00 | 7 Tage |
-| AWS Backup, Plan `grocerymate-daily`, Tresor `grocerymate-vault` | täglich 05:00 | 14 Tage |
+| AWS Backup, Plan `grocerymate-daily`, Tresor `grocerymate-vault` | täglich 08:00 | 14 Tage |
 
 Das Wartungsfenster (Do 03:36–04:06 UTC) überschneidet sich mit keinem der
 beiden Zeitpläne. Die Schlüssel (`aws/rds`, `aws/backup`) werden von AWS

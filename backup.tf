@@ -35,19 +35,20 @@ resource "aws_iam_role_policy_attachment" "backup" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
 }
 
-# 3. Plan: einmal taeglich um 05:00 UTC
-#    RDS-Backup-Fenster 02:00-03:00 und Wartung Do 03:36-04:06 sind dann vorbei,
-#    mit knapp einer Stunde Abstand. 05:00 UTC = 06:00 MEZ / 07:00 MESZ.
+# 3. Plan: einmal taeglich um 08:00 UTC
+#    RDS-Backup-Fenster 02:00-03:00 und Wartung Do 03:36-04:06 sind dann lange vorbei.
+#    08:00 UTC = 09:00 MEZ / 10:00 MESZ. (Regelname stammt noch von 05:00; eine
+#    Umbenennung wuerde die Regel in AWS aendern, deshalb bleibt er.)
 resource "aws_backup_plan" "rds" {
   name = "grocerymate-daily"
 
   rule {
     rule_name         = "taeglich-0500-utc"
     target_vault_name = aws_backup_vault.rds.name
-    schedule          = "cron(0 5 * * ? *)"
+    schedule          = "cron(0 8 * * ? *)"
 
-    start_window      = 60  # Minuten: Job muss bis 06:00 UTC starten
-    completion_window = 180 # Minuten: und bis 08:00 UTC fertig sein
+    start_window      = 60  # Minuten: Job muss bis 09:00 UTC starten
+    completion_window = 180 # Minuten: und bis 11:00 UTC fertig sein
 
     lifecycle {
       delete_after = 14 # Tage: doppelt so lang wie die 7 Tage PITR
