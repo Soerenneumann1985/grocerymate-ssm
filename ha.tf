@@ -66,8 +66,8 @@ locals {
 
 resource "aws_launch_template" "app" {
   name_prefix   = "grocerymate-"
-  image_id      = "ami-06121aa3085b6f918"      # AMI-ID deiner bisherigen Instanz
-  instance_type = "t2.micro"      # welcher Typ laeuft bisher?
+  image_id      = "ami-06121aa3085b6f918" # AMI-ID deiner bisherigen Instanz
+  instance_type = "t2.micro"              # welcher Typ laeuft bisher?
 
   iam_instance_profile {
     name = aws_iam_instance_profile.ec2.name # Instanzprofil zur Rolle grocery-ec2-role (iam_sg.tf)
@@ -96,7 +96,7 @@ data "aws_subnets" "default" {
 
 resource "aws_autoscaling_group" "app" {
   name                = "grocerymate-asg"
-  vpc_zone_identifier = data.aws_subnets.default.ids   # mehrere AZs = Multi-AZ
+  vpc_zone_identifier = data.aws_subnets.default.ids # mehrere AZs = Multi-AZ
 
   # HA-Betrieb: 2 Instanzen (Default der Variable). Zum Sparen in
   # terraform.tfvars auf 0 setzen, ohne den Code zu aendern.
@@ -125,7 +125,7 @@ resource "aws_autoscaling_group" "app" {
   tag {
     key                 = "Name"
     value               = "grocerymate-asg"
-    propagate_at_launch = true   # jede neue Instanz bekommt diesen Namen
+    propagate_at_launch = true # jede neue Instanz bekommt diesen Namen
   }
 }
 

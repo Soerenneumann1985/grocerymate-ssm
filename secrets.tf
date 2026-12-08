@@ -16,7 +16,7 @@ resource "aws_secretsmanager_secret_version" "db_credentials" {
     password = var.db_password
     engine   = "postgres"
     host     = var.db_host
-    port     = 5432      # Standard-Port von PostgreSQL
+    port     = 5432 # Standard-Port von PostgreSQL
     dbname   = var.db_name
   })
 }
@@ -41,7 +41,7 @@ resource "aws_ssm_parameter" "log_level" {
 # ---------------------------------------------
 resource "aws_iam_role_policy" "secrets_read" {
   name = "grocerymate-prod-secrets-read"
-  role = data.aws_iam_role.ec2_role.name      # Name deiner EC2-Rolle aus main.tf
+  role = data.aws_iam_role.ec2_role.name # Name deiner EC2-Rolle aus main.tf
 
   policy = jsonencode({
     Version = "2012-10-17"

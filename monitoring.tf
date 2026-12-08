@@ -28,7 +28,7 @@ resource "aws_iam_role_policy" "cloudwatch_logs" {
 # --- Bestehende Ressourcen nachschlagen (legt nichts an) ---
 
 data "aws_db_instance" "db" {
-  db_instance_identifier = "postgresql-grocerymate"   # <-- Name aus RDS -> Datenbanken
+  db_instance_identifier = "postgresql-grocerymate" # <-- Name aus RDS -> Datenbanken
 }
 
 # --- Dashboard ---
@@ -57,19 +57,19 @@ resource "aws_cloudwatch_dashboard" "app" {
           period    = 300
           metrics = [
             ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix,
-              { stat = "Sum", label = "Requests" }],
+            { stat = "Sum", label = "Requests" }],
             [".", "HTTPCode_Target_5XX_Count", ".", ".",
-              { stat = "Sum", label = "5XX-Fehler" }],
+            { stat = "Sum", label = "5XX-Fehler" }],
             ["AWS/ApplicationELB", "HealthyHostCount",
               "TargetGroup", data.aws_lb_target_group.app.arn_suffix,
               "LoadBalancer", data.aws_lb.alb.arn_suffix,
-              { stat = "Minimum", label = "Gesunde Ziele" }],
+            { stat = "Minimum", label = "Gesunde Ziele" }],
             ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName",
               aws_autoscaling_group.app.name,
-              { stat = "Average", label = "CPU Ø %" }],
+            { stat = "Average", label = "CPU Ø %" }],
             ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier",
               data.aws_db_instance.db.db_instance_identifier,
-              { stat = "Maximum", label = "DB-Verbindungen" }],
+            { stat = "Maximum", label = "DB-Verbindungen" }],
           ]
         }
       },
@@ -88,11 +88,11 @@ resource "aws_cloudwatch_dashboard" "app" {
           }
           metrics = [
             ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix,
-              { stat = "Sum", label = "Requests", color = "#1f77b4" }],
+            { stat = "Sum", label = "Requests", color = "#1f77b4" }],
             [".", "HTTPCode_Target_5XX_Count", ".", ".",
-              { stat = "Sum", label = "5XX-Fehler", color = "#d62728", yAxis = "right" }],
+            { stat = "Sum", label = "5XX-Fehler", color = "#d62728", yAxis = "right" }],
             [".", "HTTPCode_Target_4XX_Count", ".", ".",
-              { stat = "Sum", label = "4XX-Fehler", color = "#ff9900", yAxis = "right" }],
+            { stat = "Sum", label = "4XX-Fehler", color = "#ff9900", yAxis = "right" }],
           ]
         }
       },
@@ -108,7 +108,7 @@ resource "aws_cloudwatch_dashboard" "app" {
             ["AWS/ApplicationELB", "TargetResponseTime",
               "TargetGroup", data.aws_lb_target_group.app.arn_suffix,
               "LoadBalancer", data.aws_lb.alb.arn_suffix,
-              { stat = "Average", label = "Durchschnitt" }],
+            { stat = "Average", label = "Durchschnitt" }],
             ["...", { stat = "p95", label = "95 % schneller als" }],
           ]
         }
@@ -126,10 +126,10 @@ resource "aws_cloudwatch_dashboard" "app" {
           metrics = [
             ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName",
               aws_autoscaling_group.app.name,
-              { stat = "Average", label = "CPU" }],
+            { stat = "Average", label = "CPU" }],
             ["CWAgent", "mem_used_percent", "AutoScalingGroupName",
               aws_autoscaling_group.app.name,
-              { stat = "Average", label = "Arbeitsspeicher" }],
+            { stat = "Average", label = "Arbeitsspeicher" }],
           ]
         }
       },
@@ -147,9 +147,9 @@ resource "aws_cloudwatch_dashboard" "app" {
           metrics = [
             ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier",
               data.aws_db_instance.db.db_instance_identifier,
-              { stat = "Maximum", label = "Verbindungen" }],
+            { stat = "Maximum", label = "Verbindungen" }],
             [".", "CPUUtilization", ".", ".",
-              { stat = "Average", label = "CPU", yAxis = "right" }],
+            { stat = "Average", label = "CPU", yAxis = "right" }],
           ]
         }
       },
@@ -163,7 +163,7 @@ resource "aws_cloudwatch_dashboard" "app" {
           metrics = [
             ["AWS/RDS", "FreeableMemory", "DBInstanceIdentifier",
               data.aws_db_instance.db.db_instance_identifier,
-              { stat = "Average", label = "Frei" }],
+            { stat = "Average", label = "Frei" }],
           ]
         }
       },
@@ -203,11 +203,11 @@ resource "aws_cloudwatch_log_metric_filter" "app_errors" {
   pattern = "?ERROR ?Exception ?Traceback"
 
   metric_transformation {
-    name      = "AppErrorCount"
-    namespace = "GroceryMate/AppMetrics"   # eigener Namespace laut Architekturbild
-    value     = "1"                        # jede Treffer-Zeile zaehlt 1
-    default_value = "0"                    # ohne Treffer 0 melden statt Luecke
-    unit      = "Count"
+    name          = "AppErrorCount"
+    namespace     = "GroceryMate/AppMetrics" # eigener Namespace laut Architekturbild
+    value         = "1"                      # jede Treffer-Zeile zaehlt 1
+    default_value = "0"                      # ohne Treffer 0 melden statt Luecke
+    unit          = "Count"
   }
 }
 
@@ -237,7 +237,7 @@ resource "aws_sns_topic" "alerts" {
 resource "aws_sns_topic_subscription" "mail" {
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "email"
-  endpoint  = var.alert_email   # Wert steht in terraform.tfvars (nicht im Repo)
+  endpoint  = var.alert_email # Wert steht in terraform.tfvars (nicht im Repo)
 }
 # WICHTIG: Nach dem apply kommt eine Bestaetigungsmail von AWS.
 # Erst nach Klick auf "Confirm subscription" bekommst du Alarme.
@@ -249,13 +249,13 @@ resource "aws_cloudwatch_metric_alarm" "app_errors" {
   namespace           = "GroceryMate/AppMetrics"
   metric_name         = "AppErrorCount"
   statistic           = "Sum"
-  period              = 300                       # Fenster: 5 Minuten
-  evaluation_periods  = 1                         # ein Fenster reicht zum Ausloesen
+  period              = 300 # Fenster: 5 Minuten
+  evaluation_periods  = 1   # ein Fenster reicht zum Ausloesen
   threshold           = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  treat_missing_data  = "notBreaching"            # keine Daten = kein Alarm
+  treat_missing_data  = "notBreaching" # keine Daten = kein Alarm
   alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]  # auch Entwarnung melden
+  ok_actions          = [aws_sns_topic.alerts.arn] # auch Entwarnung melden
 }
 
 # --- Alarm 2: 5XX am Load Balancer ---
@@ -268,7 +268,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
   statistic           = "Sum"
   period              = 300
   evaluation_periods  = 1
-  threshold           = 3                         # Einzelfehler nicht sofort melden
+  threshold           = 3 # Einzelfehler nicht sofort melden
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
@@ -282,9 +282,9 @@ resource "aws_cloudwatch_metric_alarm" "ec2_memory" {
   namespace           = "CWAgent"
   metric_name         = "mem_used_percent"
   dimensions          = { AutoScalingGroupName = aws_autoscaling_group.app.name }
-  statistic           = "Average"                 # Auslastung mittelt man
+  statistic           = "Average" # Auslastung mittelt man
   period              = 300
-  evaluation_periods  = 2                         # zweimal hintereinander, gegen Ausreisser
+  evaluation_periods  = 2 # zweimal hintereinander, gegen Ausreisser
   threshold           = 80
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "missing"
@@ -321,7 +321,7 @@ resource "aws_sns_topic_policy" "alerts" {
           "sns:ListSubscriptionsByTopic",
           "sns:Publish"
         ]
-        Resource  = aws_sns_topic.alerts.arn
+        Resource = aws_sns_topic.alerts.arn
       },
       {
         # 2) Nur der Dienst CloudWatch, nur Publish, nur Alarme
@@ -355,31 +355,31 @@ resource "aws_cloudwatch_metric_alarm" "ec2_cpu" {
   dimensions          = { AutoScalingGroupName = aws_autoscaling_group.app.name }
   statistic           = "Average"
   period              = 300
-  evaluation_periods  = 2            # zweimal hintereinander, Lastspitzen sind normal
+  evaluation_periods  = 2 # zweimal hintereinander, Lastspitzen sind normal
   threshold           = 80
   comparison_operator = "GreaterThanThreshold"
-  treat_missing_data  = "missing"    # Instanz gestoppt = kein Alarm, nur "keine Daten"
+  treat_missing_data  = "missing" # Instanz gestoppt = kein Alarm, nur "keine Daten"
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
 
 # --- Alarm 5: Ziel hinter dem Load Balancer nicht erreichbar ---
 resource "aws_cloudwatch_metric_alarm" "alb_unhealthy" {
-  alarm_name          = "grocerymate-alb-unhealthy-hosts"
-  alarm_description   = "Health Check des Targets schlaegt fehl"
-  namespace           = "AWS/ApplicationELB"
-  metric_name         = "UnHealthyHostCount"
+  alarm_name        = "grocerymate-alb-unhealthy-hosts"
+  alarm_description = "Health Check des Targets schlaegt fehl"
+  namespace         = "AWS/ApplicationELB"
+  metric_name       = "UnHealthyHostCount"
   # Diese Metrik braucht ZWEI Dimensionen: Load Balancer UND Zielgruppe
   dimensions = {
     LoadBalancer = aws_lb.app.arn_suffix
     TargetGroup  = data.aws_lb_target_group.app.arn_suffix
   }
-  statistic           = "Maximum"    # ein einziges krankes Ziel reicht
-  period              = 60           # schneller takten, das ist ein Ausfall
+  statistic           = "Maximum" # ein einziges krankes Ziel reicht
+  period              = 60        # schneller takten, das ist ein Ausfall
   evaluation_periods  = 2
   threshold           = 0
   comparison_operator = "GreaterThanThreshold"
-  treat_missing_data  = "breaching"  # keine Daten heisst hier: etwas stimmt nicht
+  treat_missing_data  = "breaching" # keine Daten heisst hier: etwas stimmt nicht
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
 }

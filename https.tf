@@ -61,7 +61,7 @@ resource "aws_lb_target_group" "app" {
   vpc_id   = local.vpc_id
 
   health_check {
-    path = "/"
+    path    = "/"
     matcher = "200-399"
   }
 }

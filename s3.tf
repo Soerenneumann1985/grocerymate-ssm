@@ -9,7 +9,7 @@ resource "aws_s3_bucket" "avatars" {
 
   tags = {
     Environment = "Dev"
-    Name    = "sn-grocerymate-avatars"
+    Name        = "sn-grocerymate-avatars"
   }
 }
 
