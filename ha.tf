@@ -105,7 +105,7 @@ resource "aws_autoscaling_group" "app" {
   desired_capacity = var.asg_capacity
 
   # Die ASG haengt neue Instanzen automatisch in die Zielgruppe ein
-  target_group_arns = [data.aws_lb_target_group.app.arn]
+  target_group_arns = [aws_lb_target_group.app.arn]
 
   # Entscheidend: Die ASG fragt den Load Balancer, ob die Instanz gesund ist,
   # nicht nur, ob die VM laeuft. Eine EC2 mit totem Container ist fuer AWS
