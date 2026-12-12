@@ -42,4 +42,11 @@ jobs:
         run: terraform init -input=false
 
       - name: Plan
+        env:
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}       # Datenbank-Passwort (geheim)
+          TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }} # JWT-Signierschlüssel (geheim)
+          TF_VAR_db_username: ${{ vars.DB_USERNAME }}          # Datenbank-Benutzername
+          TF_VAR_db_host: ${{ vars.DB_HOST }}                  # Datenbank-Host
+          TF_VAR_db_name: ${{ vars.DB_NAME }}                  # Datenbank-Name
+          TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}          # Empfänger der Alarm-Mails
         run: terraform plan -lock=false -no-color -input=false
