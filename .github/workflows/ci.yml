@@ -19,3 +19,34 @@ jobs:
 
       - name: Validieren
         run: terraform validate
+
+  terraform-plan:
+    needs: terraform-checks          # erst wenn fmt/validate grün sind
+    runs-on: ubuntu-latest
+    # nur PRs aus deinem eigenen Repo, keine fremden Forks
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      id-token: write                # nötig für OIDC-Token
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Bei AWS anmelden (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Init mit S3-Backend
+        run: terraform init -input=false
+
+      - name: Plan
+        env:
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}       # Datenbank-Passwort (geheim)
+          TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }} # JWT-Signierschlüssel (geheim)
+          TF_VAR_db_username: ${{ vars.DB_USERNAME }}          # Datenbank-Benutzername
+          TF_VAR_db_host: ${{ vars.DB_HOST }}                  # Datenbank-Host
+          TF_VAR_db_name: ${{ vars.DB_NAME }}                  # Datenbank-Name
+          TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}          # Empfänger der Alarm-Mails
+        run: terraform plan -lock=false -no-color -input=false
