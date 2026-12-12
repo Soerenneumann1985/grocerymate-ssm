@@ -123,6 +123,11 @@ data "aws_iam_policy_document" "plan_state" {
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     resources = ["arn:aws:s3:::grocerymate-tfstate-soeren/grocerymate/terraform.tfstate.tflock"]
   }
+  # Beim Plan liest Terraform die Secret-Version (Refresh) -> nur dieses eine Secret
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.db_credentials.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "plan_state" {
