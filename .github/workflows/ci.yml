@@ -1,0 +1,21 @@
+name: Terraform CI
+
+on:
+  pull_request:          # läuft bei jedem Pull Request
+    branches: [main]
+
+jobs:
+  terraform-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4            # Code holen
+      - uses: hashicorp/setup-terraform@v3   # Terraform installieren
+
+      - name: Formatierung prüfen
+        run: terraform fmt -check -recursive
+
+      - name: Init ohne Backend
+        run: terraform init -backend=false   # kein Zugriff auf S3 nötig
+
+      - name: Validieren
+        run: terraform validate
