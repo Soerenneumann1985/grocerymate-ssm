@@ -39,7 +39,7 @@ jobs:
           aws-region: eu-central-1
 
       - name: Init mit S3-Backend
-        run: terraform init
+        run: terraform init -input=false
 
       - name: Plan
-        run: terraform plan -lock=false -no-color
+        run: terraform plan -lock=false -no-color -input=false
