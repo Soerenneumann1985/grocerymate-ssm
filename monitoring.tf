@@ -33,11 +33,6 @@ data "aws_db_instance" "db" {
 
 # --- Dashboard ---
 
-# Bestehenden Load Balancer nachschlagen (legt nichts an)
-data "aws_lb" "alb" {
-  name = "grocerymate-ALB"
-}
-
 
 
 resource "aws_cloudwatch_dashboard" "app" {
@@ -56,13 +51,13 @@ resource "aws_cloudwatch_dashboard" "app" {
           sparkline = true
           period    = 300
           metrics = [
-            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix,
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", aws_lb.app.arn_suffix,
             { stat = "Sum", label = "Requests" }],
             [".", "HTTPCode_Target_5XX_Count", ".", ".",
             { stat = "Sum", label = "5XX-Fehler" }],
             ["AWS/ApplicationELB", "HealthyHostCount",
-              "TargetGroup", data.aws_lb_target_group.app.arn_suffix,
-              "LoadBalancer", data.aws_lb.alb.arn_suffix,
+              "TargetGroup", aws_lb_target_group.app.arn_suffix,
+              "LoadBalancer", aws_lb.app.arn_suffix,
             { stat = "Minimum", label = "Gesunde Ziele" }],
             ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName",
               aws_autoscaling_group.app.name,
@@ -87,7 +82,7 @@ resource "aws_cloudwatch_dashboard" "app" {
             right = { label = "Fehler", showUnits = false, min = 0 }
           }
           metrics = [
-            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", data.aws_lb.alb.arn_suffix,
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", aws_lb.app.arn_suffix,
             { stat = "Sum", label = "Requests", color = "#1f77b4" }],
             [".", "HTTPCode_Target_5XX_Count", ".", ".",
             { stat = "Sum", label = "5XX-Fehler", color = "#d62728", yAxis = "right" }],
@@ -106,8 +101,8 @@ resource "aws_cloudwatch_dashboard" "app" {
           yAxis  = { left = { label = "Sekunden", showUnits = false, min = 0 } }
           metrics = [
             ["AWS/ApplicationELB", "TargetResponseTime",
-              "TargetGroup", data.aws_lb_target_group.app.arn_suffix,
-              "LoadBalancer", data.aws_lb.alb.arn_suffix,
+              "TargetGroup", aws_lb_target_group.app.arn_suffix,
+              "LoadBalancer", aws_lb.app.arn_suffix,
             { stat = "Average", label = "Durchschnitt" }],
             ["...", { stat = "p95", label = "95 % schneller als" }],
           ]
@@ -372,7 +367,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy" {
   # Diese Metrik braucht ZWEI Dimensionen: Load Balancer UND Zielgruppe
   dimensions = {
     LoadBalancer = aws_lb.app.arn_suffix
-    TargetGroup  = data.aws_lb_target_group.app.arn_suffix
+    TargetGroup  = aws_lb_target_group.app.arn_suffix
   }
   statistic           = "Maximum" # ein einziges krankes Ziel reicht
   period              = 60        # schneller takten, das ist ein Ausfall
@@ -382,10 +377,6 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy" {
   treat_missing_data  = "breaching" # keine Daten heisst hier: etwas stimmt nicht
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
-}
-
-data "aws_lb_target_group" "app" {
-  name = "grocerymate-tg"
 }
 
 # Erlaubt dem CloudWatch-Agenten, eigene Metriken zu senden (PutMetricData)
