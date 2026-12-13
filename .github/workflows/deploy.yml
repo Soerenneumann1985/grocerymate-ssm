@@ -1,0 +1,160 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main] # jeder Merge nach main deployt
+  workflow_dispatch: # manuell starten, z. B. nach einem neuen App-Commit
+
+# Nie zwei Deploys gleichzeitig: ein neuer Lauf wartet, bis der laufende fertig ist
+# (nicht abbrechen, sonst bleibt evtl. ein halbes apply oder ein State-Lock zurueck)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  ECR_REPOSITORY: grocerymate
+  APP_REPO: Soerenneumann1985/AWS_grocery
+  APP_BRANCH: version2 # einziger Branch im App-Repo, den auch die Push-Rolle kennt
+  TF_VERSION: 1.16.6 # plan und apply muessen dieselbe Terraform-Version nutzen
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Die Trust Policies erlauben nur ref:refs/heads/main -> manuelle Starts
+    # von anderen Branches gar nicht erst versuchen
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      id-token: write # noetig fuer das OIDC-Token
+      contents: read
+    outputs:
+      image_tag: ${{ steps.meta.outputs.sha }} # Commit-SHA des App-Repos fuer den plan-Job
+    steps:
+      - name: App-Repo auschecken (AWS_grocery)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.APP_REPO }}
+          ref: ${{ env.APP_BRANCH }}
+
+      - name: Commit-SHA des App-Repos ermitteln (wird zum Image-Tag)
+        id: meta
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Bei AWS anmelden (OIDC, Push-Rolle)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PUSH_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Bei ECR anmelden
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Image bauen und pushen (Tag = App-SHA + latest)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        # t2.micro in ha.tf = x86 -> linux/amd64 (kein Graviton/ARM)
+        # Build-Kontext ist backend/, dort liegt das Dockerfile
+        run: |
+          docker build --platform linux/amd64 \
+            -t "$REGISTRY/$ECR_REPOSITORY:$SHA" \
+            -t "$REGISTRY/$ECR_REPOSITORY:latest" \
+            backend
+          docker push "$REGISTRY/$ECR_REPOSITORY:$SHA"
+          docker push "$REGISTRY/$ECR_REPOSITORY:latest"
+
+  plan:
+    needs: build # erst wenn das Image in ECR liegt
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # noetig fuer das OIDC-Token
+      contents: read
+    steps:
+      - name: Terraform-Code auschecken (grocerymate-ssm)
+        uses: actions/checkout@v4
+
+      - name: Terraform installieren (feste Version)
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Bei AWS anmelden (OIDC, Plan-Rolle)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Init mit S3-Backend
+        run: terraform init -no-color -input=false
+
+      - name: Plan mit neuem Image-Tag erstellen
+        env:
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }} # Datenbank-Passwort (geheim)
+          TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }} # JWT-Signierschluessel (geheim)
+          TF_VAR_db_username: ${{ vars.DB_USERNAME }} # Datenbank-Benutzername
+          TF_VAR_db_host: ${{ vars.DB_HOST }} # Datenbank-Host
+          TF_VAR_db_name: ${{ vars.DB_NAME }} # Datenbank-Name
+          TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }} # Empfaenger der Alarm-Mails
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }} # App-SHA aus dem build-Job
+        run: terraform plan -no-color -input=false -var="app_image_tag=$IMAGE_TAG" -out=tfplan
+
+      # Die Plan-Datei enthaelt alle Variablen im Klartext (auch DB-Passwort und JWT-Key).
+      # Das Repo ist oeffentlich -> Artifacts kann jeder eingeloggte GitHub-Nutzer laden.
+      # Deshalb vor dem Hochladen mit einer Passphrase verschluesseln.
+      - name: Plan verschluesseln
+        env:
+          TFPLAN_PASSPHRASE: ${{ secrets.TFPLAN_PASSPHRASE }}
+        run: |
+          test -n "$TFPLAN_PASSPHRASE" || { echo "Secret TFPLAN_PASSPHRASE fehlt"; exit 1; }
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o tfplan.gpg tfplan <<< "$TFPLAN_PASSPHRASE"
+
+      - name: Verschluesselten Plan als Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: tfplan.gpg
+          retention-days: 1 # nach einem Tag automatisch geloescht
+
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: production # wartet auf Freigabe durch den Reviewer; sub = environment:production
+    permissions:
+      id-token: write # noetig fuer das OIDC-Token
+      contents: read
+    steps:
+      - name: Terraform-Code auschecken (gleicher Commit wie im plan-Job)
+        uses: actions/checkout@v4
+
+      - name: Terraform installieren (gleiche Version wie im plan-Job)
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Bei AWS anmelden (OIDC, Deploy-Rolle)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verschluesselten Plan herunterladen
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+
+      - name: Plan entschluesseln
+        env:
+          TFPLAN_PASSPHRASE: ${{ secrets.TFPLAN_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --decrypt -o tfplan tfplan.gpg <<< "$TFPLAN_PASSPHRASE"
+
+      - name: Init mit S3-Backend
+        run: terraform init -no-color -input=false
+
+      # Genau der freigegebene Plan wird angewendet. Hat sich der State seitdem
+      # geaendert, bricht Terraform mit "Saved plan is stale" ab -> neu deployen.
+      - name: Apply des gespeicherten Plans
+        run: terraform apply -no-color -input=false tfplan

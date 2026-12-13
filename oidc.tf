@@ -23,7 +23,11 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:Soerenneumann1985@284892330/AWS_grocery@1394914072:ref:refs/heads/version2"]
+      values = [
+        "repo:Soerenneumann1985@284892330/AWS_grocery@1394914072:ref:refs/heads/version2",
+        # Deploy-Workflow (build-Job) in grocerymate-ssm, nur vom Branch main
+        "repo:Soerenneumann1985@284892330/grocerymate-ssm@1448312398:ref:refs/heads/main",
+      ]
     }
   }
 }
@@ -93,7 +97,11 @@ data "aws_iam_policy_document" "plan_trust" {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
       # Gleiches Format wie bei AWS_grocery, aber anderes Repo + ":pull_request" statt Branch
-      values = ["repo:Soerenneumann1985@284892330/grocerymate-ssm@1448312398:pull_request"]
+      values = [
+        "repo:Soerenneumann1985@284892330/grocerymate-ssm@1448312398:pull_request",
+        # Deploy-Workflow (plan-Job) in grocerymate-ssm, nur vom Branch main
+        "repo:Soerenneumann1985@284892330/grocerymate-ssm@1448312398:ref:refs/heads/main",
+      ]
     }
   }
 }
