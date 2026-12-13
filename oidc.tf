@@ -65,6 +65,8 @@ data "aws_iam_policy_document" "github_permissions" {
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
       "ecr:PutImage",
+      "ecr:BatchGetImage",          # Image-Infos abfragen (HEAD-Anfrage)
+      "ecr:GetDownloadUrlForLayer", # vorhandene Schichten prüfen
     ]
     resources = [data.aws_ecr_repository.app.arn] # ARN deines ECR-Repos
   }
