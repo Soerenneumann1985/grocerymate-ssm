@@ -20,7 +20,7 @@ locals {
       --log-driver=awslogs \
       --log-opt awslogs-region=eu-central-1 \
       --log-opt awslogs-group=/grocerymate/app \
-    221337514631.dkr.ecr.eu-central-1.amazonaws.com/grocerymate:latest
+    221337514631.dkr.ecr.eu-central-1.amazonaws.com/grocerymate:${var.app_image_tag}
 
     # 4. CloudWatch-Agent: liefert RAM- und Plattenwerte, die EC2 von aussen nicht sieht.
     #    Steht bewusst NACH dem Container: Scheitert der Agent (set -e), laeuft die App trotzdem.

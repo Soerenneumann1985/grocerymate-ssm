@@ -34,3 +34,9 @@ variable "alert_email" {
   type        = string
   sensitive   = true
 }
+
+variable "app_image_tag" {
+  description = "Tag des Docker-Images, im Deploy = Commit-SHA"
+  type        = string
+  default     = "latest" # lokal bleibt alles wie bisher
+}
