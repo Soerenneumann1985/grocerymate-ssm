@@ -139,3 +139,52 @@ resource "aws_iam_role_policy" "plan_state" {
 output "Plan_role_arn" {
   value = aws_iam_role.terraform_plan.arn
 }
+
+# ===== Deploy-Rolle: terraform apply + Image-Push, nur aus dem Environment "production" =====
+
+data "aws_iam_policy_document" "deploy_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn] # Provider wiederverwenden, nicht neu anlegen
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringLike"
+      variable = "token.actions.githubusercontent.com:sub"
+      # Gleiches Format wie die Plan-Rolle, aber nur Jobs mit "environment: production"
+      values = ["repo:Soerenneumann1985@284892330/grocerymate-ssm@1448312398:environment:production"]
+    }
+  }
+}
+
+resource "aws_iam_role" "terraform_deploy" {
+  name               = "grocerymate-terraform-deploy"
+  assume_role_policy = data.aws_iam_policy_document.deploy_trust.json
+}
+
+# Warum AdministratorAccess?
+# terraform apply legt IAM-Rollen, VPC, RDS, ALB, ASG, CloudWatch, Secrets usw. an,
+# ändert und löscht sie. Eine "Least Privilege"-Policy dafür wäre sehr lang und
+# müsste bei jeder neuen Ressource nachgezogen werden. Außerdem kann eine Rolle,
+# die IAM verwalten darf, sich ohnehin selbst weitere Rechte geben.
+# Die Absicherung läuft deshalb NICHT über die Rechte, sondern über den Zugang:
+#  - Trust Policy: nur Jobs aus grocerymate-ssm mit environment "production"
+#  - GitHub-Environment "production" mit Required Reviewers: jeder Deploy-Job
+#    wartet auf manuelle Freigabe, bevor er überhaupt ein OIDC-Token bekommt.
+resource "aws_iam_role_policy_attachment" "deploy_admin" {
+  role       = aws_iam_role.terraform_deploy.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+output "deploy_role_arn" {
+  value = aws_iam_role.terraform_deploy.arn
+}
