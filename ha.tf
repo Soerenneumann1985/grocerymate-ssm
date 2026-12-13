@@ -118,8 +118,21 @@ resource "aws_autoscaling_group" "app" {
   health_check_grace_period = 600
 
   launch_template {
-    id      = aws_launch_template.app.id
-    version = "$Latest"
+    id = aws_launch_template.app.id
+    # Konkrete Versionsnummer statt "$Latest": Aendert sich user_data (z. B. app_image_tag),
+    # entsteht eine neue Template-Version, Terraform sieht eine Aenderung an der ASG
+    # und loest dadurch den instance_refresh unten aus. Mit "$Latest" bliebe die ASG
+    # fuer Terraform unveraendert und es gaebe keinen Refresh.
+    version = aws_launch_template.app.latest_version
+  }
+
+  # Laufende Instanzen nach und nach durch neue mit dem aktuellen Template ersetzen.
+  # Mindestens 50 % der Instanzen bleiben dabei gesund (bei 2 Instanzen: eine nach der anderen).
+  instance_refresh {
+    strategy = "Rolling"
+    preferences {
+      min_healthy_percentage = 50
+    }
   }
 
   tag {
