@@ -14,6 +14,7 @@ Entstanden als Projekt im Cloud-Engineering-Track bei Masterschool (Region `eu-c
 - [grocerymate-stats](https://github.com/Soerenneumann1985/grocerymate-stats) – serverloser `/stats`-Endpunkt (API Gateway + Lambda)
 
 ## Architektur
+<img width="2724" height="2390" alt="GroceryMate_Architekturdiagramm drawio" src="https://github.com/user-attachments/assets/bdee04ac-53aa-4472-a6c3-b3327cfb019a" />
 
 
 ## Verwendete AWS-Dienste
