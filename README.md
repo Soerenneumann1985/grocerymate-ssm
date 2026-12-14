@@ -15,46 +15,6 @@ Entstanden als Projekt im Cloud-Engineering-Track bei Masterschool (Region `eu-c
 
 ## Architektur
 
-```mermaid
-flowchart LR
-    user(["Browser"])
-    cf["CloudFront<br/>HTTPS, kein Caching"]
-    alb["Application Load Balancer<br/>grocerymate-ALB, Port 80"]
-    tg["Zielgruppe grocerymate-tg<br/>Health Check GET /"]
-    ecr[("ECR<br/>grocerymate:latest")]
-    rds[("RDS PostgreSQL 18<br/>postgresql-grocerymate")]
-    s3[("S3<br/>sn-grocerymate-avatars")]
-    vault[("AWS Backup<br/>grocerymate-vault")]
-    sns["SNS<br/>grocerymate-alerts"]
-
-    subgraph vpc["Default-VPC, mehrere Availability Zones"]
-        subgraph asg["Auto Scaling Group grocerymate-asg (2 bis 4 Instanzen)"]
-            ec2a["EC2 t2.micro<br/>Docker-Container :5000"]
-            ec2b["EC2 t2.micro<br/>Docker-Container :5000"]
-        end
-        alb
-        rds
-    end
-
-    subgraph cfg["Konfiguration"]
-        ssm["SSM Parameter Store<br/>/grocerymate/prod/*"]
-        sm["Secrets Manager<br/>DB-Zugangsdaten"]
-    end
-
-    subgraph mon["CloudWatch"]
-        logs["Log-Gruppe /grocerymate/app"]
-        alarms["Dashboard, Metrikfilter, 5 Alarme"]
-    end
-
-    user --> cf --> alb --> tg --> ec2a & ec2b
-    ecr -. Image beim Start .-> ec2a & ec2b
-    ec2a & ec2b --> rds
-    ec2a & ec2b --> s3
-    ec2a & ec2b -. lesen .-> ssm & sm
-    ec2a & ec2b -. Logs, Metriken .-> logs
-    logs --> alarms --> sns
-    rds -. täglicher Snapshot .-> vault
-```
 
 ## Verwendete AWS-Dienste
 
