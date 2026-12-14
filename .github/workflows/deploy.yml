@@ -12,10 +12,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: eu-central-1
-  ECR_REPOSITORY: grocerymate
-  APP_REPO: Soerenneumann1985/AWS_grocery
-  APP_BRANCH: version2 # einziger Branch im App-Repo, den auch die Push-Rolle kennt
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+  APP_REPO: ${{ vars.APP_REPO }}
+  APP_BRANCH: ${{ vars.APP_BRANCH }}
   TF_VERSION: 1.16.6 # plan und apply muessen dieselbe Terraform-Version nutzen
 
 jobs:
