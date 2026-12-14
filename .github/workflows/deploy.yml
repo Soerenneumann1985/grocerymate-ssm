@@ -158,3 +158,22 @@ jobs:
       # geaendert, bricht Terraform mit "Saved plan is stale" ab -> neu deployen.
       - name: Apply des gespeicherten Plans
         run: terraform apply -no-color -input=false tfplan
+
+
+      - name: Health-Check
+        run: |
+          # URL aus dem Terraform-Output holen (State liegt im S3-Backend)
+          URL="$(terraform output -raw cloudfront_url)/health"
+          # Mehrere Versuche, weil der Instance Refresh dauert
+          for i in $(seq 1 20); do
+            # -s leise, -o /dev/null Body weg, -w nur HTTP-Code ausgeben
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL")
+            echo "Versuch $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then
+              echo "App gesund" >> $GITHUB_STEP_SUMMARY
+              exit 0
+            fi
+            sleep 30
+          done
+          # Kein 200 bekommen: Step wird rot
+          exit 1 
