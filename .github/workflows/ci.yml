@@ -1,4 +1,4 @@
-name: Terraform CI
+name: terraform CI
 
 on:
   pull_request:          # läuft bei jedem Pull Request
@@ -7,9 +7,12 @@ on:
 jobs:
   terraform-checks:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform   # alle run-Schritte laufen im Ordner terraform
     steps:
       - uses: actions/checkout@v4            # Code holen
-      - uses: hashicorp/setup-terraform@v3   # Terraform installieren
+      - uses: hashicorp/setup-terraform@v3   # terraform installieren
 
       - name: Formatierung prüfen
         run: terraform fmt -check -recursive
@@ -23,6 +26,9 @@ jobs:
   terraform-plan:
     needs: terraform-checks          # erst wenn fmt/validate grün sind
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform   # alle run-Schritte laufen im Ordner terraform
     # nur PRs aus deinem eigenen Repo, keine fremden Forks
     if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:

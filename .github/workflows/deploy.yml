@@ -67,6 +67,9 @@ jobs:
   plan:
     needs: build # erst wenn das Image in ECR liegt
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform   # NEU: init, plan, gpg laufen im Ordner terraform
     permissions:
       id-token: write # noetig fuer das OIDC-Token
       contents: read
@@ -114,12 +117,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tfplan
-          path: tfplan.gpg
+          path: terraform/tfplan.gpg
           retention-days: 1 # nach einem Tag automatisch geloescht
 
   apply:
     needs: plan
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform   # NEU: entschlüsseln, init, apply, output im Ordner terraform
     environment: production # wartet auf Freigabe durch den Reviewer; sub = environment:production
     permissions:
       id-token: write # noetig fuer das OIDC-Token
@@ -143,6 +149,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: tfplan
+          path: terraform  # NEU: Datei landet in terraform/, wo gpg sie sucht
 
       - name: Plan entschluesseln
         env:
