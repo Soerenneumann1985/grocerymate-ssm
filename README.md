@@ -20,7 +20,7 @@ Zugehörige Repos: [AWS_grocery](https://github.com/Soerenneumann1985/AWS_grocer
 
 ## Architektur
 
-<img width="2724" height="2390" alt="Architekturdiagramm GroceryMate" src="https://github.com/user-attachments/assets/bdee04ac-53aa-4472-a6c3-b3327cfb019a" />
+<img alt="Architekturdiagramm GroceryMate (korrigiert: 3 AZs, CloudFront-ALB-Strecke per HTTP)" src="docs/architektur/GroceryMate_Architekturdiagramm_FINAL.png" />
 
 Warum PostgreSQL statt DynamoDB: [ADR-0001](docs/adr/0001-wahl-der-primaeren-datenbank.md)
 
