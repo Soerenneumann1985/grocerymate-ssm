@@ -69,6 +69,6 @@ jobs:
         with:
           scan-type: config           # Konfiguration scannen, kein Image
           scan-ref: terraform         # dein Ordner mit den .tf-Dateien
-          severity: HIGH, CRITICAL               # welche Schweregrade? steht in der Aufgabe
+          severity: HIGH,CRITICAL               # welche Schweregrade? steht in der Aufgabe
           exit-code: 1              # was soll bei einem Fund passieren?
 
