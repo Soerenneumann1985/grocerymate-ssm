@@ -23,6 +23,8 @@ jobs:
       - name: Validieren
         run: terraform validate
 
+
+
   terraform-plan:
     needs: terraform-checks          # erst wenn fmt/validate grün sind
     runs-on: ubuntu-latest
@@ -56,3 +58,17 @@ jobs:
           TF_VAR_db_name: ${{ vars.DB_NAME }}                  # Datenbank-Name
           TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}          # Empfänger der Alarm-Mails
         run: terraform plan -lock=false -no-color -input=false
+
+  security-scan: # neuer Job, gleiche Einrückung wie die anderen Jobs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4     # Code holen
+
+      - name: Trivy Terraform-Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: config           # Konfiguration scannen, kein Image
+          scan-ref: terraform         # dein Ordner mit den .tf-Dateien
+          severity: HIGH, CRITICAL               # welche Schweregrade? steht in der Aufgabe
+          exit-code: 1              # was soll bei einem Fund passieren?
+
