@@ -8,6 +8,7 @@ locals {
     # 1. Docker installieren und starten
     dnf install -y docker
     systemctl enable --now docker
+    sudo yum install postgresql15 -y
 
     # 2. Bei deinem ECR anmelden
     #    Die Instanz hat dafuer die Rolle grocery-ec2-role - Passwort braucht es keins.
@@ -68,6 +69,10 @@ resource "aws_launch_template" "app" {
   name_prefix   = "grocerymate-"
   image_id      = "ami-06121aa3085b6f918" # AMI-ID deiner bisherigen Instanz
   instance_type = "t2.micro"              # welcher Typ laeuft bisher?
+  metadata_options {
+    http_tokens   = "required" # nur noch mit Token, also IMDSv2
+    http_endpoint = "enabled"  # Dienst bleibt an, die App braucht ihn
+  }
 
   iam_instance_profile {
     name = aws_iam_instance_profile.ec2.name # Instanzprofil zur Rolle grocery-ec2-role (iam_sg.tf)
@@ -147,3 +152,4 @@ import {
   to = aws_db_instance.app
   id = "postgresql-grocerymate"
 }
+
