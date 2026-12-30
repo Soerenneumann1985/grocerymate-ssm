@@ -44,7 +44,7 @@ resource "aws_db_instance" "app" {
   network_type                          = "IPV4"
   option_group_name                     = "default:postgres-18"
   parameter_group_name                  = "default.postgres18"
-  password                              = null # sensitive
+  password                              = var.master_db_password
   password_wo                           = null # sensitive
   password_wo_version                   = null
   performance_insights_enabled          = false

@@ -47,10 +47,11 @@ resource "aws_security_group" "alb" {
 # 3. Application Load Balancer
 # ---------------------------------------------
 resource "aws_lb" "app" {
-  name               = "grocerymate-ALB" # Gross-/Kleinschreibung genau wie in AWS
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = data.aws_subnets.public.ids
+  name                       = "grocerymate-ALB" # Gross-/Kleinschreibung genau wie in AWS
+  load_balancer_type         = "application"
+  security_groups            = [aws_security_group.alb.id]
+  subnets                    = data.aws_subnets.public.ids
+  drop_invalid_header_fields = true
 }
 
 # Zielgruppe: dahin schickt der ALB die Anfragen

@@ -3,6 +3,12 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
+variable "master_db_password" {
+  description = "Passwort des Masterusers"
+  type        = string
+  sensitive   = true
+
+}
 
 variable "jwt_secret_key" {
   description = "Geheimer Schlüssel zum Signieren der JWT-Login-Tokens"

@@ -13,6 +13,16 @@ resource "aws_s3_bucket" "avatars" {
   }
 }
 
+# Sperrt jeden öffentlichen Zugriff auf den Avatar-Bucket (AWS-0086, 0087, 0091, 0093)
+resource "aws_s3_bucket_public_access_block" "avatars" {
+  bucket = aws_s3_bucket.avatars.id
+
+  block_public_acls       = true # neue öffentliche ACLs ablehnen
+  block_public_policy     = true # öffentliche Bucket-Policies ablehnen
+  ignore_public_acls      = true # vorhandene öffentliche ACLs ignorieren
+  restrict_public_buckets = true # Zugriff nur für Besitzer und AWS-Dienste
+}
+
 # Versionierung: alte Dateiversionen bleiben erhalten,
 # z. B. nach versehentlichem Löschen oder Überschreiben
 resource "aws_s3_bucket_versioning" "avatars" {
