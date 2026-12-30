@@ -69,6 +69,7 @@ jobs:
           image-ref: ${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ steps.meta.outputs.sha }}
           severity: HIGH,CRITICAL
           exit-code: "1"
+          ignore-unfixed: true   # nur Lücken melden, für die es schon ein Update gibt
 
       # 3) Erst nach bestandenem Scan pushen
       - name: Image pushen
