@@ -226,7 +226,8 @@ resource "aws_cloudwatch_log_metric_filter" "http_5xx" {
 # --- SNS: der Briefkasten, an den Alarme ihre Meldung schicken ---
 
 resource "aws_sns_topic" "alerts" {
-  name = "grocerymate-alerts"
+  name              = "grocerymate-alerts"
+  kms_master_key_id = "alias/aws/sns"
 }
 
 resource "aws_sns_topic_subscription" "mail" {
