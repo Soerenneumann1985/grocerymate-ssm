@@ -1,0 +1,14 @@
+# Bewusst akzeptierte Risiken (Lernprojekt, Kosten), Stand 30.12.2026
+
+# CloudFront ohne WAF: WAF kostet monatlich, kein echter Traffic
+AWS-0011
+# ALB ist öffentlich: muss für CloudFront erreichbar sein
+AWS-0053
+# ALB-Listener nur HTTP: HTTPS endet an CloudFront, eigenes Zertifikat bräuchte eine Domain
+AWS-0054
+# Security Groups dürfen ausgehend überall hin: EC2 braucht ECR, Updates, AWS-APIs
+AWS-0104
+# S3 ohne eigenen KMS-Schlüssel: AWS verschlüsselt standardmäßig, eigener Schlüssel kostet extra
+AWS-0132
+# SNS ohne eigenen KMS-Schlüssel: AWS-Schlüssel für SNS ist aktiv, eigener kostet extra
+AWS-0136
