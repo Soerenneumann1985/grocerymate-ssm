@@ -110,7 +110,7 @@ jobs:
       - name: Plan mit neuem Image-Tag erstellen
         env:
           TF_VAR_db_password: ${{ secrets.DB_PASSWORD }} # Datenbank-Passwort (geheim)
-          TF_VAR_master_db_password: ${{ secrets.DB_PASSWORD }}   # Master-Passwort der RDS-Instanz (rds.tf)
+          TF_VAR_master_db_password: ${{ secrets.MASTER_DB_PASSWORD }}   # Master-Passwort der RDS-Instanz (rds.tf)
           TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }} # JWT-Signierschluessel (geheim)
           TF_VAR_db_username: ${{ vars.DB_USERNAME }} # Datenbank-Benutzername
           TF_VAR_db_host: ${{ vars.DB_HOST }} # Datenbank-Host
